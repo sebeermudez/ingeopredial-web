@@ -2,6 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import '../styles/landing.css';
 
+const OFFICIAL_WHATSAPP_NUMBER = '573136970577';
+const OFFICIAL_PHONE_DISPLAY = '313 697 0577';
+const OFFICIAL_PHONE_INTL = '+57 313 697 0577';
+const OFFICIAL_PHONE_HREF = `tel:+${OFFICIAL_WHATSAPP_NUMBER}`;
+const OFFICIAL_WHATSAPP_URL =
+  `https://wa.me/${OFFICIAL_WHATSAPP_NUMBER}?text=Hola%20INGEOPREDIAL%2C%20quisiera%20solicitar%20informaci%C3%B3n%20o%20una%20cotizaci%C3%B3n.`;
+
 interface FeedbackState {
   tipo: 'success' | 'error';
   texto: string;
@@ -67,12 +74,12 @@ export function LandingPage() {
       `• Especialidad: ${etiquetasServicios[servicio] || servicio}\n` +
       `• Detalles: ${mensaje.trim()}`;
 
-    const waUrl = `https://wa.me/573106291208?text=${encodeURIComponent(waMessage)}`;
+    const waUrl = `https://wa.me/${OFFICIAL_WHATSAPP_NUMBER}?text=${encodeURIComponent(waMessage)}`;
 
     setFeedback({
       tipo: 'success',
       texto:
-        '✓ Solicitud técnica estructurada correctamente. Redirigiendo a atención directa por WhatsApp o comuníquese al 310-629-1208.',
+        `✓ Solicitud técnica estructurada correctamente. Redirigiendo a atención directa por WhatsApp o comuníquese al ${OFFICIAL_PHONE_DISPLAY}.`,
     });
 
     window.open(waUrl, '_blank', 'noopener,noreferrer');
@@ -893,24 +900,23 @@ export function LandingPage() {
                 </div>
 
                 <div className="info-card">
-                  <h3>Líneas Directas — Dirección de Ingeniería</h3>
+                  <h3>Línea Oficial — Atención Comercial y WhatsApp</h3>
                   <ul className="phone-list">
                     <li>
-                      <a href="tel:+573106291208" className="phone-link">
-                        <span className="phone-badge">Línea Directiva 1</span>
-                        <strong>+57 310-629-1208</strong>
+                      <a href={OFFICIAL_PHONE_HREF} className="phone-link">
+                        <span className="phone-badge">Línea Principal</span>
+                        <strong>{OFFICIAL_PHONE_INTL}</strong>
                       </a>
                     </li>
                     <li>
-                      <a href="tel:+573227389449" className="phone-link">
-                        <span className="phone-badge">Línea Directiva 2</span>
-                        <strong>+57 322-738-9449</strong>
-                      </a>
-                    </li>
-                    <li>
-                      <a href="tel:+573125338045" className="phone-link">
-                        <span className="phone-badge">Línea Directiva 3</span>
-                        <strong>+57 312-533-8045</strong>
+                      <a
+                        href={OFFICIAL_WHATSAPP_URL}
+                        className="phone-link"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <span className="phone-badge">WhatsApp Comercial</span>
+                        <strong>{OFFICIAL_PHONE_DISPLAY}</strong>
                       </a>
                     </li>
                   </ul>
@@ -943,7 +949,7 @@ export function LandingPage() {
                       type="tel"
                       id="telefono"
                       required
-                      placeholder="Ej. 310 000 0000"
+                      placeholder="Ej. 300 000 0000"
                       value={telefono}
                       onChange={(e) => setTelefono(e.target.value)}
                     />
@@ -1089,12 +1095,14 @@ export function LandingPage() {
           </nav>
 
           <div className="footer-contact">
-            <h4>Contacto Directivo</h4>
+            <h4>Contacto Oficial</h4>
             <p>Ubicación: Bogotá D.C., Colombia — Cobertura a Nivel Nacional</p>
             <p className="footer-phones">
-              Líneas Directivas: <a href="tel:+573106291208">310-629-1208</a> |{' '}
-              <a href="tel:+573227389449">322-738-9449</a> |{' '}
-              <a href="tel:+573125338045">312-533-8045</a>
+              Teléfono:{' '}
+              <a href={OFFICIAL_PHONE_HREF}>{OFFICIAL_PHONE_INTL}</a> |{' '}
+              <a href={OFFICIAL_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+                WhatsApp {OFFICIAL_PHONE_DISPLAY}
+              </a>
             </p>
             <p style={{ marginTop: '0.85rem' }}>
               <Link to="/portal" style={{ color: '#86efac', fontWeight: 700 }}>
@@ -1116,11 +1124,11 @@ export function LandingPage() {
 
       {/* BOTÓN FLOTANTE DE WHATSAPP */}
       <a
-        href="https://wa.me/573106291208?text=Hola%20INGEOPREDIAL%20S.A.S.,%20solicito%20asesor%C3%ADa%20t%C3%A9cnica%20sobre%20un%20servicio%20predial."
+        href={OFFICIAL_WHATSAPP_URL}
         className="whatsapp-float"
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Contactar a un ingeniero catastral de INGEOPREDIAL S.A.S. por WhatsApp"
+        aria-label="Contactar a INGEOPREDIAL S.A.S. por WhatsApp al 313 697 0577"
       >
         <svg
           width="28"

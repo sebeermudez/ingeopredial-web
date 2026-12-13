@@ -1276,7 +1276,7 @@ strong {
 
 .footer-bottom {
   border-top: 1px solid rgba(255, 255, 255, 0.14);
-  padding-block: 1.35rem;
+  padding: 1.35rem 0 calc(5.5rem + env(safe-area-inset-bottom, 0px));
   text-align: center;
 }
 
@@ -1288,7 +1288,7 @@ strong {
 /* Botón Flotante de WhatsApp (Siempre visible en pantalla) */
 .whatsapp-float {
   position: fixed;
-  bottom: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   right: 20px;
   z-index: 1100;
   display: inline-flex;
@@ -1366,7 +1366,7 @@ strong {
   }
 
   .whatsapp-float {
-    bottom: 26px;
+    bottom: calc(26px + env(safe-area-inset-bottom, 0px));
     right: 26px;
     padding: 0.85rem 1.25rem;
   }

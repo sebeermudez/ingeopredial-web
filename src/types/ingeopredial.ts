@@ -2,6 +2,7 @@ export type RolUsuario = 'SOCIO_ADMIN' | 'COLABORADOR_ALIADO';
 
 export type TabActivo =
   | 'dashboard'
+  | 'crm'
   | 'cotizador'
   | 'contratos'
   | 'visitas'

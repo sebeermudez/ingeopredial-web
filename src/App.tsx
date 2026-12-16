@@ -21,10 +21,13 @@ import type {
   TabActivo,
   RolUsuario,
 } from './types/ingeopredial';
-import { HardHat, Receipt, PieChart } from 'lucide-react';
+import { HardHat, Receipt, PieChart, TrendingUp } from 'lucide-react';
 import { ContratistasView } from './modules/finanzas/ContratistasView';
 import { CxpContratistasView } from './modules/finanzas/CxpContratistasView';
 import { LiquidacionesView } from './modules/finanzas/LiquidacionesView';
+import { CotizacionesWorkspace } from './modules/cotizaciones/CotizacionesWorkspace';
+import { CrmWorkspace } from './modules/crm/CrmWorkspace';
+import type { LeadCotizacionPrefill } from './types/crm';
 
 const API_URL: string = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
 
@@ -47,7 +50,10 @@ export function App() {
   const [visitas, setVisitas] = useState<Visita[]>([]);
   const [mensajeGlobal, setMensajeGlobal] = useState<string>('');
 
-  // Cotizador state
+  // Cotizador & CRM state
+  const [vistaCotizador, setVistaCotizador] = useState<'estructurado' | 'ia_clasico'>('estructurado');
+  const [leadParaCotizar, setLeadParaCotizar] = useState<LeadCotizacionPrefill | null>(null);
+  const [cotizacionIdAbrir, setCotizacionIdAbrir] = useState<number | null>(null);
   const [modoCotizacion, setModoCotizacion] = useState<'formulario' | 'libre'>('formulario');
   const [instruccionLibre, setInstruccionLibre] = useState<string>('');
   const [cotForm, setCotForm] = useState({
@@ -572,6 +578,12 @@ export function App() {
           {esSocio && (
             <>
               <button
+                className={`nav-btn ${tab === 'crm' ? 'active' : ''}`}
+                onClick={() => setTab('crm')}
+              >
+                <TrendingUp size={18} /> CRM / Embudo Comercial
+              </button>
+              <button
                 className={`nav-btn ${tab === 'contratos' ? 'active' : ''}`}
                 onClick={() => setTab('contratos')}
               >
@@ -634,6 +646,7 @@ export function App() {
         <div className="topbar">
           <h2>
             {tab === 'dashboard' && 'Tablero Operativo de Proyectos'}
+            {tab === 'crm' && 'CRM, Máquina de Ventas y Analítica'}
             {tab === 'cotizador' && 'Generador de Cotizaciones Comerciales'}
             {tab === 'contratos' && 'Aprobación y Generación de Contratos'}
             {tab === 'visitas' && 'Cronograma de Campo y Logística MWU-296'}
@@ -739,6 +752,42 @@ export function App() {
 
         {/* TAB 2: COTIZADOR */}
         {tab === 'cotizador' && (
+          <>
+            <div className="card" style={{ padding: '0.85rem 1.25rem', marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem' }}>
+                <strong style={{ color: '#0d2b45', fontSize: '0.95rem' }}>Modo del Cotizador</strong>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${vistaCotizador === 'estructurado' ? 'btn-primary' : 'btn-light'}`}
+                    onClick={() => setVistaCotizador('estructurado')}
+                  >
+                    Gestor Estructurado (Multifase / Versiones)
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${vistaCotizador === 'ia_clasico' ? 'btn-secondary' : 'btn-light'}`}
+                    onClick={() => setVistaCotizador('ia_clasico')}
+                  >
+                    Cotizador Rápido con IA (Clásico)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {vistaCotizador === 'estructurado' ? (
+              <CotizacionesWorkspace
+                token={token}
+                apiUrl={API_URL}
+                usuario={usuario}
+                onSesionExpirada={cerrarSesion}
+                onRefreshDashboard={() => cargarDashboard(token)}
+                leadPrefill={leadParaCotizar}
+                onLeadPrefillConsumido={() => setLeadParaCotizar(null)}
+                cotizacionIdInicial={cotizacionIdAbrir}
+                onCotizacionInicialConsumida={() => setCotizacionIdAbrir(null)}
+              />
+            ) : (
           <div className="card">
             <h3>Nueva Propuesta Comercial (Word + PDF)</h3>
             <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem' }}>
@@ -1012,6 +1061,8 @@ export function App() {
               }
             })()}
           </div>
+            )}
+          </>
         )}
 
         {/* TAB 3: CONTRATOS */}
@@ -1669,7 +1720,26 @@ export function App() {
           </>
         )}
 
-        {/* MÓDULOS NUEVOS: CONTRATISTAS, CxP Y LIQUIDACIÓN (solo SOCIO_ADMIN) */}
+        {/* MÓDULOS NUEVOS: CRM, CONTRATISTAS, CxP Y LIQUIDACIÓN (solo SOCIO_ADMIN) */}
+        {esSocio && tab === 'crm' && (
+          <CrmWorkspace
+            apiUrl={API_URL}
+            token={token}
+            onSesionExpirada={cerrarSesion}
+            onCrearCotizacionDesdeLead={(prefill) => {
+              setCotizacionIdAbrir(null);
+              setLeadParaCotizar(prefill);
+              setVistaCotizador('estructurado');
+              setTab('cotizador');
+            }}
+            onAbrirCotizacionExistente={(cid) => {
+              setLeadParaCotizar(null);
+              setCotizacionIdAbrir(cid);
+              setVistaCotizador('estructurado');
+              setTab('cotizador');
+            }}
+          />
+        )}
         {esSocio && tab === 'contratistas' && (
           <ContratistasView token={token} apiUrl={API_URL} onSesionExpirada={cerrarSesion} />
         )}

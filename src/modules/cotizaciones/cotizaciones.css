@@ -453,7 +453,7 @@
   background: #ffffff;
   border-radius: 10px 10px 0 0;
   padding: 0.85rem 1.25rem;
-  border-bottom: 2px solid var(--verde-corporativo);
+  border-bottom: 2px solid #0d2b45;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -461,143 +461,212 @@
   gap: 0.65rem;
 }
 
-.cot-print-sheet {
+#cotizacion-imprimible.cot-print-sheet {
+  --cot-primary: #0d2b45;
+  --cot-accent: #2d8a39;
+  --cot-soft: #f4f7f6;
+  --cot-highlight: #e6f4ea;
+  --cot-border: #cbd5e1;
   background: #ffffff;
-  color: #000000;
+  color: #111827;
   padding: 2rem 2.25rem;
   border-radius: 0 0 10px 10px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
-  font-size: 0.9rem;
-  line-height: 1.48;
+  font-size: 0.86rem;
+  line-height: 1.46;
+}
+
+/* Tema sobrio Persona Natural (sin verde ni branding corporativo) */
+#cotizacion-imprimible.cot-emisor-pn {
+  --cot-primary: #0d2b45;
+  --cot-accent: #334155;
+  --cot-soft: #f4f7f6;
+  --cot-highlight: #eef2f6;
+  --cot-border: #cbd5e1;
+}
+
+/* Tema corporativo INGEOPREDIAL S.A.S. */
+#cotizacion-imprimible.cot-emisor-sas {
+  --cot-primary: #0d2b45;
+  --cot-accent: #2d8a39;
+  --cot-soft: #f4f7f6;
+  --cot-highlight: #e6f4ea;
+  --cot-border: #cbd5e1;
 }
 
 .cot-print-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  align-items: start;
+  gap: 1.25rem;
   padding-bottom: 0.9rem;
-  border-bottom: 3px solid #2d8a39;
+  border-bottom: 3px solid var(--cot-accent);
   margin-bottom: 1rem;
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .cot-print-logo {
-  max-height: 54px;
+  max-height: 56px;
+  width: auto;
+  display: block;
   margin-bottom: 0.35rem;
 }
 
 .cot-print-emisor-name {
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   font-weight: 800;
-  color: #0d2b45;
+  color: var(--cot-primary);
+  letter-spacing: 0.01em;
+}
+
+.cot-print-emisor-name-pn {
+  font-size: 1.22rem;
+  letter-spacing: 0.03em;
+}
+
+.cot-print-emisor-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #334155;
+  margin-top: 0.12rem;
+  margin-bottom: 0.25rem;
 }
 
 .cot-print-emisor-meta {
-  font-size: 0.82rem;
-  color: #1e293b;
+  font-size: 0.78rem;
+  color: #334155;
+  line-height: 1.38;
 }
 
 .cot-print-docmeta {
   text-align: right;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
+  color: #1e293b;
+  line-height: 1.42;
 }
 
 .cot-print-kicker {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: #2d8a39;
-  letter-spacing: 0.04em;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--cot-accent);
+  letter-spacing: 0.05em;
 }
 
 .cot-print-consecutivo {
-  font-size: 1.1rem;
+  font-size: 1.08rem;
   font-weight: 800;
-  color: #0d2b45;
-  margin-bottom: 0.2rem;
+  color: var(--cot-primary);
+  margin: 0.1rem 0 0.2rem;
 }
 
 .cot-print-client-box {
-  background: #f4f7f6;
-  border-left: 4px solid #0d2b45;
-  padding: 0.75rem 1rem;
-  border-radius: 6px;
+  background: var(--cot-soft);
+  border: 1px solid var(--cot-border);
+  border-left: 4px solid var(--cot-accent);
+  padding: 0.78rem 1rem;
+  border-radius: 4px;
   margin-bottom: 1rem;
-  font-size: 0.86rem;
+  font-size: 0.83rem;
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
-.cot-print-client-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.25rem;
-  margin: 0.25rem 0;
+.cot-print-client-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.28rem 1.25rem;
+}
+
+.cot-print-client-ref {
+  margin-top: 0.45rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--cot-border);
+}
+
+.cot-print-label {
+  color: var(--cot-primary);
+  font-weight: 700;
 }
 
 .cot-print-sec {
-  margin-top: 1rem;
+  margin-top: 1.05rem;
+}
+
+.cot-print-no-break {
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .cot-print-sec h4 {
-  color: #0d2b45;
-  font-size: 0.95rem;
-  border-bottom: 1px solid #cbd5e1;
+  color: var(--cot-primary);
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  border-bottom: 1.5px solid var(--cot-primary);
   padding-bottom: 0.25rem;
   margin-bottom: 0.55rem;
+  break-after: avoid;
+  page-break-after: avoid;
 }
 
-.cot-print-fase {
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 0.75rem 0.9rem;
-  margin-bottom: 0.75rem;
-  break-inside: avoid;
+.cot-print-justify {
+  text-align: justify;
 }
 
-.cot-print-fase-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  color: #0d2b45;
+.cot-print-ol {
+  margin: 0;
+  padding-left: 1.35rem;
 }
 
-.cot-print-fase-sub {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
+.cot-print-ol li {
+  margin-bottom: 0.3rem;
+  text-align: justify;
+}
+
+.cot-print-entregables {
+  margin-top: 0.55rem;
+  background: var(--cot-soft);
+  border: 1px solid var(--cot-border);
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
   font-size: 0.82rem;
-  color: #334155;
-  margin-top: 0.2rem;
 }
 
-.cot-print-tag {
-  display: inline-block;
-  margin-left: 0.45rem;
-  padding: 0.1rem 0.45rem;
-  font-size: 0.72rem;
-  font-weight: 600;
-  border-radius: 999px;
-  background: #e6f4ea;
-  color: #0d2b45;
+.cot-print-entregable-row + .cot-print-entregable-row {
+  margin-top: 0.25rem;
 }
 
 .cot-print-table {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 0.45rem;
-  font-size: 0.82rem;
+  border: 1px solid var(--cot-border);
+  margin-top: 0.35rem;
+  font-size: 0.79rem;
 }
 
 .cot-print-table th {
-  background: #0d2b45;
+  background: var(--cot-primary);
   color: #ffffff;
+  font-weight: 700;
   text-align: left;
-  padding: 0.4rem 0.5rem;
+  padding: 0.42rem 0.5rem;
+  border: 1px solid var(--cot-primary);
 }
 
 .cot-print-table td {
-  border-bottom: 1px solid #e2e8f0;
+  border: 1px solid var(--cot-border);
   padding: 0.38rem 0.5rem;
   vertical-align: top;
+}
+
+.cot-print-table-striped tbody tr:nth-child(even):not(.cot-print-total-row):not(.cot-print-subtotal-row) td {
+  background: var(--cot-soft);
+}
+
+.cot-print-table tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .cot-print-table th.num,
@@ -606,71 +675,223 @@
   white-space: nowrap;
 }
 
+.cot-print-subtotal-row td {
+  background: #f1f5f9;
+  color: var(--cot-primary);
+  font-size: 0.8rem;
+}
+
 .cot-print-total-row td {
-  background: #e6f4ea;
-  color: #0d2b45;
-  font-size: 0.9rem;
+  background: var(--cot-highlight);
+  color: var(--cot-primary);
+  font-size: 0.86rem;
+  border-top: 2px solid var(--cot-primary);
+}
+
+.cot-print-total-sub {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #334155;
+  margin-top: 0.1rem;
+}
+
+.cot-print-note-inline {
+  margin-top: 0.45rem;
+  font-size: 0.8rem;
+  color: #334155;
 }
 
 .cot-print-two-cols {
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: 1rem;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 0.9rem;
+  align-items: start;
   break-inside: avoid;
+  page-break-inside: avoid;
 }
 
-.cot-print-pago-box {
-  border: 1px solid #cbd5e1;
-  border-left: 4px solid #2d8a39;
-  border-radius: 6px;
+.cot-print-summary-card {
+  background: var(--cot-soft);
+  border: 1px solid var(--cot-border);
+  border-left: 4px solid var(--cot-accent);
+  border-radius: 4px;
   padding: 0.7rem 0.85rem;
-  font-size: 0.83rem;
+  font-size: 0.81rem;
+  margin-top: 0.35rem;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.cot-print-summary-title {
+  color: var(--cot-primary);
+  font-weight: 800;
+  font-size: 0.82rem;
+  margin-bottom: 0.45rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--cot-border);
+}
+
+.cot-print-summary-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: var(--cot-primary);
+}
+
+.cot-print-summary-sep {
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--cot-border);
+}
+
+.cot-print-raa-note {
+  margin-top: 0.55rem;
+  background: var(--cot-highlight);
+  border: 1px solid var(--cot-border);
+  border-left: 4px solid var(--cot-accent);
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.81rem;
+}
+
+.cot-print-raa-note strong {
+  color: var(--cot-primary);
 }
 
 .cot-print-muted {
   color: #475569;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
 }
 
 .cot-print-signature {
-  margin-top: 1.5rem;
+  margin-top: 1.4rem;
   break-inside: avoid;
+  page-break-inside: avoid;
+  font-size: 0.84rem;
 }
 
 .cot-print-sign-line {
   width: 240px;
-  border-bottom: 1px solid #000000;
-  margin: 2rem 0 0.35rem;
+  border-bottom: 1px solid #0f172a;
+  margin: 2.1rem 0 0.35rem;
+}
+
+.cot-print-footer {
+  margin-top: 1.35rem;
+  padding-top: 0.5rem;
+  border-top: 1.25px solid var(--cot-primary);
+  color: #475569;
+  font-size: 0.73rem;
+  text-align: center;
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 @media (max-width: 820px) {
   .cot-hito-row {
     grid-template-columns: 1fr;
   }
+  .cot-print-header,
+  .cot-print-client-grid-2,
   .cot-print-two-cols {
     grid-template-columns: 1fr;
+  }
+  .cot-print-docmeta {
+    text-align: left;
   }
 }
 
 @media print {
-  body * {
-    visibility: hidden;
+  @page {
+    size: letter;
+    margin: 14mm 14mm 16mm 14mm;
   }
-  .cot-print-backdrop,
-  .cot-print-backdrop * {
-    visibility: visible;
+  @page cot-pn {
+    size: letter;
+    margin: 14mm 14mm 16mm 14mm;
+    @bottom-center {
+      content: "Bogotá D.C., Colombia - Página " counter(page) " de " counter(pages);
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 7.5pt;
+      color: #0d2b45;
+      border-top: 0.75pt solid #0d2b45;
+      padding-top: 2.5mm;
+      width: 100%;
+    }
+  }
+  @page cot-sas {
+    size: letter;
+    margin: 14mm 14mm 16mm 14mm;
+    @bottom-center {
+      content: "INGEOPREDIAL S.A.S. • Bogotá D.C., Colombia - Página " counter(page) " de " counter(pages);
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 7.5pt;
+      color: #0d2b45;
+      border-top: 0.75pt solid #0d2b45;
+      padding-top: 2.5mm;
+      width: 100%;
+    }
+  }
+  html,
+  body,
+  #cotizacion-imprimible,
+  #cotizacion-imprimible * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body.cot-print-active > *:not(.cot-print-backdrop) {
+    display: none !important;
   }
   .cot-print-backdrop {
-    position: static;
-    background: #ffffff;
-    padding: 0;
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .cot-print-dialog {
+    max-width: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+  #cotizacion-imprimible.cot-print-sheet {
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    font-size: 9.2pt !important;
+    line-height: 1.4 !important;
+  }
+  #cotizacion-imprimible.cot-emisor-pn {
+    page: cot-pn;
+  }
+  #cotizacion-imprimible.cot-emisor-sas {
+    page: cot-sas;
+  }
+  .cot-print-table thead {
+    display: table-header-group;
+  }
+  .cot-print-header,
+  .cot-print-client-box,
+  .cot-print-no-break,
+  .cot-print-summary-card,
+  .cot-print-table tr,
+  .cot-print-signature,
+  .cot-print-footer {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .cot-print-sec h4 {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
   }
   .no-print {
     display: none !important;
-  }
-  .cot-print-sheet {
-    box-shadow: none;
-    padding: 0.5cm;
-    border-radius: 0;
   }
 }

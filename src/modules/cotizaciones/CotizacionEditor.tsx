@@ -77,7 +77,7 @@ const PRESETS_EMISOR: Record<
     nombre: 'Sebastián Bermúdez Téllez',
     regimen: 'No responsable de IVA — Modalidad Cuenta de Cobro',
     nota: 'Servicios profesionales prestados por persona natural no responsable de IVA (Art. 437 Par. 3 E.T.). El pago se soporta mediante cuenta de cobro, RUT y planilla PILA vigente.',
-    cargo: 'Ingeniero Catastral y Geodesta — Perito Valuador',
+    cargo: 'Ingeniero Catastral y Geodesta - Especialista en Avalúos',
   },
 };
 
@@ -250,6 +250,16 @@ export function CotizacionEditor({
   const [emisorCargoFirma, setEmisorCargoFirma] = useState(
     cot?.emisor_cargo_firma || PRESETS_EMISOR[initialTipoEmisor].cargo
   );
+  const [emisorTelefono, setEmisorTelefono] = useState(
+    initialTipoEmisor === 'INGEOPREDIAL_SAS' ? '313 697 0577' : ''
+  );
+  const [emisorCorreo, setEmisorCorreo] = useState(
+    initialTipoEmisor === 'INGEOPREDIAL_SAS'
+      ? usuario.correo || 'contacto@ingeopredial.com'
+      : usuario.correo && !/ingeopredial/i.test(usuario.correo)
+        ? usuario.correo
+        : ''
+  );
   const [aplicaIva, setAplicaIva] = useState(Boolean(cot?.aplica_iva));
   const [porcentajeIva, setPorcentajeIva] = useState(String(cot?.porcentaje_iva ?? 19));
 
@@ -382,6 +392,17 @@ export function CotizacionEditor({
   const [clonando, setClonando] = useState(false);
   const [aprobandoFases, setAprobandoFases] = useState(false);
   const [mostrarVistaImprimible, setMostrarVistaImprimible] = useState(false);
+  const [autoImprimirPdf, setAutoImprimirPdf] = useState(false);
+
+  const abrirVistaPrevia = () => {
+    setAutoImprimirPdf(false);
+    setMostrarVistaImprimible(true);
+  };
+
+  const exportarPdfVisual = () => {
+    setAutoImprimirPdf(true);
+    setMostrarVistaImprimible(true);
+  };
   const [modalAprobarAbierto, setModalAprobarAbierto] = useState(false);
   const [fasesSeleccionadas, setFasesSeleccionadas] = useState<number[]>([]);
   const [modoProyecto, setModoProyecto] = useState<ModoProyectoAprobacion>('INDEPENDIENTE_POR_FASE');
@@ -429,6 +450,13 @@ export function CotizacionEditor({
     setEmisorRegimen(preset.regimen);
     setEmisorNotaTributaria(preset.nota);
     setEmisorCargoFirma(preset.cargo);
+    if (nuevoTipo === 'PERSONA_NATURAL') {
+      setEmisorTelefono((prev) => (prev.trim() === '313 697 0577' ? '' : prev));
+      setEmisorCorreo((prev) => (/ingeopredial/i.test(prev) ? '' : prev));
+    } else {
+      setEmisorTelefono((prev) => (prev.trim() ? prev : '313 697 0577'));
+      setEmisorCorreo((prev) => (prev.trim() ? prev : usuario.correo || 'contacto@ingeopredial.com'));
+    }
     setAplicaIva(nuevoTipo === 'INGEOPREDIAL_SAS' ? Boolean(propuesta.aplica_iva) : false);
     setPorcentajeIva(nuevoTipo === 'INGEOPREDIAL_SAS' ? String(propuesta.porcentaje_iva ?? 19) : '0');
 
@@ -723,6 +751,13 @@ export function CotizacionEditor({
     if (!emisorRegimen || emisorRegimen === otroPreset.regimen) setEmisorRegimen(preset.regimen);
     if (!emisorNotaTributaria || emisorNotaTributaria === otroPreset.nota) setEmisorNotaTributaria(preset.nota);
     if (!emisorCargoFirma || emisorCargoFirma === otroPreset.cargo) setEmisorCargoFirma(preset.cargo);
+    if (nuevo === 'PERSONA_NATURAL') {
+      if (emisorTelefono.trim() === '313 697 0577') setEmisorTelefono('');
+      if (/ingeopredial/i.test(emisorCorreo)) setEmisorCorreo('');
+    } else {
+      if (!emisorTelefono.trim()) setEmisorTelefono('313 697 0577');
+      if (!emisorCorreo.trim()) setEmisorCorreo(usuario.correo || 'contacto@ingeopredial.com');
+    }
   };
 
   const actualizarFase = (idx: number, patch: Partial<CotizacionFase>) => {
@@ -1231,10 +1266,17 @@ export function CotizacionEditor({
           </button>
           <button
             type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => setMostrarVistaImprimible(true)}
+            className="btn btn-light btn-sm"
+            onClick={abrirVistaPrevia}
           >
-            <Printer size={14} /> Vista Previa PDF
+            <Printer size={14} /> Vista Previa
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={exportarPdfVisual}
+          >
+            <Download size={14} /> Exportar / Descargar PDF
           </button>
         </div>
       </div>
@@ -1442,6 +1484,25 @@ export function CotizacionEditor({
                 <div className="form-group">
                   <label>Cargo / Título en Firma</label>
                   <input disabled={soloLectura} value={emisorCargoFirma} onChange={(e) => setEmisorCargoFirma(e.target.value)} />
+                </div>
+                <div className="form-group">
+                  <label>Teléfono del Emisor</label>
+                  <input
+                    disabled={soloLectura}
+                    placeholder={tipoEmisor === 'PERSONA_NATURAL' ? 'Teléfono personal (ej. 310...)' : '313 697 0577'}
+                    value={emisorTelefono}
+                    onChange={(e) => setEmisorTelefono(e.target.value)}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Correo del Emisor</label>
+                  <input
+                    type="email"
+                    disabled={soloLectura}
+                    placeholder={tipoEmisor === 'PERSONA_NATURAL' ? 'Correo personal' : 'contacto@ingeopredial.com'}
+                    value={emisorCorreo}
+                    onChange={(e) => setEmisorCorreo(e.target.value)}
+                  />
                 </div>
                 {tipoEmisor === 'INGEOPREDIAL_SAS' ? (
                   <>
@@ -2288,13 +2349,16 @@ export function CotizacionEditor({
                     <Save size={16} /> {guardando ? 'Guardando…' : cot ? 'Guardar Cambios' : 'Guardar Cotización (v1)'}
                   </button>
                 )}
-                <button type="button" className="btn btn-light" onClick={() => setMostrarVistaImprimible(true)}>
-                  <Printer size={16} /> Vista Previa / PDF
+                <button type="button" className="btn btn-light" onClick={abrirVistaPrevia}>
+                  <Printer size={16} /> Vista Previa
+                </button>
+                <button type="button" className="btn btn-secondary" onClick={exportarPdfVisual}>
+                  <Download size={16} /> Exportar / Descargar PDF
                 </button>
                 {cot && (
                   <>
                     <button type="button" className="btn btn-secondary" onClick={generarBorradorDoc} disabled={generandoDoc}>
-                      <FileText size={16} /> {generandoDoc ? 'Generando…' : 'Generar Word / PDF'}
+                      <FileText size={16} /> {generandoDoc ? 'Generando…' : 'Generar Word / Respaldo Drive'}
                     </button>
                     <button type="button" className="btn btn-light" onClick={clonarSinRecalcular} disabled={clonando}>
                       <Copy size={16} /> {clonando ? 'Clonando…' : `Clonar (v${cot.version + 1})`}
@@ -2333,14 +2397,13 @@ export function CotizacionEditor({
                 >
                   <Download size={14} /> {docGenerado.archivo_generado}
                 </a>
-                <a
-                  href={`data:application/pdf;base64,${docGenerado.pdf_base64}`}
-                  download={docGenerado.pdf_generado}
+                <button
+                  type="button"
+                  onClick={exportarPdfVisual}
                   className="btn btn-secondary btn-sm"
-                  style={{ textDecoration: 'none' }}
                 >
                   <Download size={14} /> {docGenerado.pdf_generado}
-                </a>
+                </button>
                 {docGenerado.drive_docx_url && (
                   <a
                     href={docGenerado.drive_docx_url}
@@ -2522,6 +2585,8 @@ export function CotizacionEditor({
           emisorNotaTributaria={emisorNotaTributaria}
           emisorDatosBancarios={emisorDatosBancarios}
           emisorCargoFirma={emisorCargoFirma}
+          emisorTelefono={emisorTelefono}
+          emisorCorreo={emisorCorreo}
           aplicaIva={aplicaIva}
           porcentajeIva={Number(porcentajeIva) || 0}
           pctAnticipoHonorarios={totales.pctHon}
@@ -2544,7 +2609,11 @@ export function CotizacionEditor({
           totales={totales}
           gestorNombre={usuario.nombre_completo}
           gestorCorreo={usuario.correo}
-          onCerrar={() => setMostrarVistaImprimible(false)}
+          autoPrint={autoImprimirPdf}
+          onCerrar={() => {
+            setMostrarVistaImprimible(false);
+            setAutoImprimirPdf(false);
+          }}
         />
       )}
     </div>

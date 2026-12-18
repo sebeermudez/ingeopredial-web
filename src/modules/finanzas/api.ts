@@ -43,7 +43,9 @@ export const formatoCOP = (valor: number | null | undefined): string =>
     currency: 'COP',
     maximumFractionDigits: 0,
     minimumFractionDigits: 0,
-  }).format(Number(valor) || 0);
+  })
+    .format(Number(valor) || 0)
+    .replace(/\$\s*\$+/g, '$');
 
 export const formatoPct = (valor: number | null | undefined): string =>
   `${new Intl.NumberFormat('es-CO', { maximumFractionDigits: 3 }).format(Number(valor) || 0)} %`;

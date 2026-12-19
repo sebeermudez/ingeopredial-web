@@ -11,6 +11,8 @@ import {
   ShieldCheck,
   Settings,
   UserPlus,
+  Printer,
+  Download,
 } from 'lucide-react';
 import type {
   Usuario,
@@ -27,6 +29,25 @@ import { CxpContratistasView } from './modules/finanzas/CxpContratistasView';
 import { LiquidacionesView } from './modules/finanzas/LiquidacionesView';
 import { CotizacionesWorkspace } from './modules/cotizaciones/CotizacionesWorkspace';
 import { CrmWorkspace } from './modules/crm/CrmWorkspace';
+import {
+  ContratoVistaImprimible,
+  type ContratoHitoInput,
+  type ContratoImprimibleData,
+} from './modules/documentos/ContratoVistaImprimible';
+import {
+  CuentaCobroVistaImprimible,
+  type CuentaCobroImprimibleData,
+} from './modules/documentos/CuentaCobroVistaImprimible';
+import {
+  CORREO_CORPORATIVO_SAS,
+  NOMBRE_PN_DEFAULT,
+  NOMBRE_SAS_DEFAULT,
+  TELEFONO_CORPORATIVO_SAS,
+  TITULO_PN_DEFAULT,
+  buscarCotizacionRelacionada,
+  esReferenciaCorporativa,
+  parsearDatosBancarios,
+} from './modules/documentos/utilidadesImpresion';
 import type { LeadCotizacionPrefill } from './types/crm';
 
 const API_URL: string = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
@@ -76,6 +97,9 @@ export function App() {
   // Contratos state
   const [consecutivoManualContrato, setConsecutivoManualContrato] = useState<string>('');
   const [resultadoContrato, setResultadoContrato] = useState<string>('');
+  const [contratoImprimible, setContratoImprimible] = useState<ContratoImprimibleData | null>(null);
+  const [autoImprimirContrato, setAutoImprimirContrato] = useState<boolean>(false);
+  const [cargandoVistaContrato, setCargandoVistaContrato] = useState<boolean>(false);
 
   // Visitas MWU-296 state
   const [visitaProyectoId, setVisitaProyectoId] = useState<number>(0);
@@ -91,6 +115,9 @@ export function App() {
   const [pagoFase, setPagoFase] = useState<number>(1);
   const [pagoCostosReales, setPagoCostosReales] = useState<string>('');
   const [resultadoFinanzas, setResultadoFinanzas] = useState<string>('');
+  const [cuentaCobroImprimible, setCuentaCobroImprimible] = useState<CuentaCobroImprimibleData | null>(null);
+  const [autoImprimirCuentaCobro, setAutoImprimirCuentaCobro] = useState<boolean>(false);
+  const [cargandoVistaCobro, setCargandoVistaCobro] = useState<boolean>(false);
 
   // Ajustes / Gestión de Usuarios (SOCIO_ADMIN)
   const [usuariosLista, setUsuariosLista] = useState<UsuarioGestion[]>([]);
@@ -369,6 +396,190 @@ export function App() {
       }
     } finally {
       setCargando(false);
+    }
+  };
+
+  const abrirVistaContrato = async (
+    params: {
+      consecutivoContrato: string;
+      consecutivoCotizacion: string;
+      clienteNombre?: string;
+      tipoServicio?: string;
+      valorTotal?: number;
+      hitosPago?: Array<{
+        numero_fase: number;
+        descripcion_hito: string;
+        porcentaje: number;
+        valor_cop: number;
+        condicion_tecnica?: string | null;
+      }>;
+    },
+    autoPrint: boolean
+  ): Promise<void> => {
+    if (!token) return;
+    setCargandoVistaContrato(true);
+    try {
+      const detalle = await buscarCotizacionRelacionada(
+        API_URL,
+        token,
+        params.consecutivoCotizacion
+      );
+      const cot = detalle?.cotizacion;
+      const esPN = cot?.tipo_emisor === 'PERSONA_NATURAL';
+      const fases = detalle?.fases || [];
+      const predios = detalle?.predios || [];
+      const valorTotal = Number(cot?.total_final_cop ?? params.valorTotal ?? 0);
+
+      let hitos: ContratoHitoInput[] = [];
+      if (params.hitosPago && params.hitosPago.length > 0) {
+        hitos = params.hitosPago.map((h) => ({
+          etiqueta: `Hito ${h.numero_fase}`,
+          descripcion: `${h.descripcion_hito}${h.condicion_tecnica ? ` (${h.condicion_tecnica})` : ''}`,
+          porcentaje: Number(h.porcentaje || 0),
+          valorCop: Math.round(Number(h.valor_cop || 0)),
+        }));
+      } else if (fases.length > 0) {
+        for (const f of fases) {
+          for (const h of f.hitos_pago || []) {
+            const pctGlobal =
+              valorTotal > 0 && fases.length > 1
+                ? Math.round((Number(h.valor_cop || 0) / valorTotal) * 1000) / 10
+                : Number(h.porcentaje_fase || 0);
+            hitos.push({
+              etiqueta:
+                fases.length > 1 ? `Fase ${f.orden} — Hito ${f.orden}.${h.orden}` : `Hito ${h.orden}`,
+              descripcion: `${h.descripcion}${h.condicion_pago ? ` (${h.condicion_pago})` : ''}`,
+              porcentaje: pctGlobal,
+              valorCop: Math.round(Number(h.valor_cop || 0)),
+            });
+          }
+        }
+      }
+
+      setAutoImprimirContrato(autoPrint);
+      setContratoImprimible({
+        consecutivoContrato: params.consecutivoContrato,
+        consecutivoCotizacion: cot?.consecutivo || params.consecutivoCotizacion,
+        tipoEmisor: esPN ? 'PERSONA_NATURAL' : 'INGEOPREDIAL_SAS',
+        emisorNombre: esPN
+          ? cot?.emisor_nombre && !esReferenciaCorporativa(cot.emisor_nombre)
+            ? cot.emisor_nombre
+            : NOMBRE_PN_DEFAULT
+          : cot?.emisor_nombre || NOMBRE_SAS_DEFAULT,
+        emisorDocumento: cot?.emisor_documento || '',
+        emisorCargo: esPN
+          ? cot?.emisor_cargo_firma && !esReferenciaCorporativa(cot.emisor_cargo_firma)
+            ? cot.emisor_cargo_firma
+            : TITULO_PN_DEFAULT
+          : cot?.emisor_cargo_firma || `Dirección Técnica y Comercial — ${NOMBRE_SAS_DEFAULT}`,
+        emisorDireccion: esPN ? '' : 'Bogotá D.C., Colombia',
+        emisorTelefono: esPN ? '' : TELEFONO_CORPORATIVO_SAS,
+        emisorCorreo: esPN
+          ? ''
+          : usuario?.correo && !/^\s*$/.test(usuario.correo)
+            ? usuario.correo
+            : CORREO_CORPORATIVO_SAS,
+        emisorDatosBancarios: cot?.emisor_datos_bancarios || '',
+        clienteNombre: cot?.cliente_nombre || params.clienteNombre || 'Cliente',
+        clienteDocumento: cot?.cliente_documento || '',
+        clienteTelefono: cot?.cliente_telefono || '',
+        clienteCorreo: cot?.cliente_correo || '',
+        clienteDireccion: '',
+        tituloProyecto: cot?.titulo_proyecto || params.tipoServicio || 'Servicios Técnicos',
+        municipioPrincipal: cot?.municipio_principal || 'Bogotá D.C.',
+        objeto: cot?.objeto || '',
+        alcanceGeneral: cot?.alcance_general || '',
+        exclusiones: cot?.exclusiones || '',
+        valorTotal,
+        plazoDias: Number(cot?.plazo_estimado_dias || 15),
+        hitos,
+        fases,
+        predios,
+      });
+    } finally {
+      setCargandoVistaContrato(false);
+    }
+  };
+
+  const abrirVistaCuentaCobro = async (
+    params: {
+      consecutivoCC: string;
+      consecutivoContrato: string;
+      faseNumero: number;
+      porcentaje?: number;
+      valorCobrar?: number;
+      concepto?: string;
+    },
+    autoPrint: boolean
+  ): Promise<void> => {
+    if (!token) return;
+    setCargandoVistaCobro(true);
+    try {
+      const proy = proyectos.find(
+        (p) =>
+          p.consecutivo_contrato?.toUpperCase() === params.consecutivoContrato.toUpperCase()
+      );
+      const consecCot = proy?.consecutivo_cotizacion || '';
+      const detalle = await buscarCotizacionRelacionada(API_URL, token, consecCot);
+      const cot = detalle?.cotizacion;
+      const esPN = cot?.tipo_emisor === 'PERSONA_NATURAL';
+      const bancoInfo = parsearDatosBancarios(cot?.emisor_datos_bancarios);
+      const valorTotalContrato = Number(cot?.total_final_cop ?? proy?.valor_total ?? 0);
+      const pct = Number(params.porcentaje ?? 50);
+      const valorCobrar =
+        params.valorCobrar !== undefined
+          ? Math.round(Number(params.valorCobrar))
+          : Math.round(valorTotalContrato * (pct / 100));
+
+      setAutoImprimirCuentaCobro(autoPrint);
+      setCuentaCobroImprimible({
+        consecutivoCC: params.consecutivoCC,
+        consecutivoContrato: params.consecutivoContrato,
+        consecutivoCotizacion: cot?.consecutivo || consecCot,
+        tipoEmisor: esPN ? 'PERSONA_NATURAL' : 'INGEOPREDIAL_SAS',
+        emisorNombre: esPN
+          ? cot?.emisor_nombre && !esReferenciaCorporativa(cot.emisor_nombre)
+            ? cot.emisor_nombre
+            : NOMBRE_PN_DEFAULT
+          : cot?.emisor_nombre || NOMBRE_SAS_DEFAULT,
+        emisorDocumento: cot?.emisor_documento || '',
+        emisorCargo: esPN
+          ? cot?.emisor_cargo_firma && !esReferenciaCorporativa(cot.emisor_cargo_firma)
+            ? cot.emisor_cargo_firma
+            : TITULO_PN_DEFAULT
+          : cot?.emisor_cargo_firma || `Dirección Técnica y Comercial — ${NOMBRE_SAS_DEFAULT}`,
+        emisorDireccion: esPN ? '' : 'Bogotá D.C., Colombia',
+        emisorTelefono: esPN ? '' : TELEFONO_CORPORATIVO_SAS,
+        emisorCorreo: esPN
+          ? ''
+          : usuario?.correo && !/^\s*$/.test(usuario.correo)
+            ? usuario.correo
+            : CORREO_CORPORATIVO_SAS,
+        clienteNombre: cot?.cliente_nombre || proy?.cliente || 'Cliente',
+        clienteDocumento: cot?.cliente_documento || '',
+        clienteTelefono: cot?.cliente_telefono || '',
+        faseNumero: params.faseNumero,
+        porcentaje: pct,
+        concepto:
+          params.concepto ||
+          `Honorarios profesionales correspondientes a la Fase ${params.faseNumero} (${pct}%) del Contrato No. ${params.consecutivoContrato}${proy?.tipo_servicio ? ` — ${proy.tipo_servicio}` : ''}.`,
+        valorCobrar,
+        valorTotalContrato,
+        banco: bancoInfo.banco,
+        tipoCuenta: bancoInfo.tipoCuenta,
+        numeroCuenta: bancoInfo.numeroCuenta,
+        titularCuenta: esPN
+          ? cot?.emisor_nombre && !esReferenciaCorporativa(cot.emisor_nombre)
+            ? cot.emisor_nombre
+            : NOMBRE_PN_DEFAULT
+          : cot?.emisor_nombre || NOMBRE_SAS_DEFAULT,
+        declaracionTributaria:
+          esPN && cot?.emisor_nota_tributaria && esReferenciaCorporativa(cot.emisor_nota_tributaria)
+            ? ''
+            : cot?.emisor_nota_tributaria || '',
+      });
+    } finally {
+      setCargandoVistaCobro(false);
     }
   };
 
@@ -1127,6 +1338,13 @@ export function App() {
                     drive_docx_url?: string | null;
                     drive_pdf_url?: string | null;
                     mensaje?: string;
+                    hitos_pago?: Array<{
+                      numero_fase: number;
+                      descripcion_hito: string;
+                      porcentaje: number;
+                      valor_cop: number;
+                      condicion_tecnica?: string | null;
+                    }>;
                   };
                   if (!r.consecutivo_contrato) {
                     return <div className="result-box">{resultadoContrato}</div>;
@@ -1160,16 +1378,43 @@ export function App() {
                             Descargar Word (.docx)
                           </a>
                         )}
-                        {r.pdf_base64 && (
-                          <a
-                            href={`data:application/pdf;base64,${r.pdf_base64}`}
-                            download={r.pdf_generado || `${r.consecutivo_contrato}.pdf`}
-                            className="btn"
-                            style={{ textDecoration: 'none', background: '#0d2b45', color: '#ffffff' }}
-                          >
-                            Descargar PDF (.pdf)
-                          </a>
-                        )}
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          disabled={cargandoVistaContrato}
+                          onClick={() =>
+                            abrirVistaContrato(
+                              {
+                                consecutivoContrato: r.consecutivo_contrato!,
+                                consecutivoCotizacion: r.consecutivo_cotizacion || '',
+                                valorTotal: Number(r.valor_total || 0),
+                                hitosPago: r.hitos_pago,
+                              },
+                              false
+                            )
+                          }
+                        >
+                          <Printer size={16} /> Vista Previa
+                        </button>
+                        <button
+                          type="button"
+                          className="btn"
+                          style={{ background: '#0d2b45', color: '#ffffff' }}
+                          disabled={cargandoVistaContrato}
+                          onClick={() =>
+                            abrirVistaContrato(
+                              {
+                                consecutivoContrato: r.consecutivo_contrato!,
+                                consecutivoCotizacion: r.consecutivo_cotizacion || '',
+                                valorTotal: Number(r.valor_total || 0),
+                                hitosPago: r.hitos_pago,
+                              },
+                              true
+                            )
+                          }
+                        >
+                          <Download size={16} /> Exportar / Descargar PDF
+                        </button>
                         {r.drive_docx_url && (
                           <a href={r.drive_docx_url} target="_blank" rel="noreferrer" className="btn" style={{ textDecoration: 'none', border: '1px solid #2d8a39', color: '#2d8a39', background: '#ffffff' }}>
                             Abrir Word en Drive
@@ -1255,12 +1500,13 @@ export function App() {
                       <th>Servicio</th>
                       <th>Valor Contratado</th>
                       <th>Estado</th>
+                      <th>PDF Ejecutivo</th>
                     </tr>
                   </thead>
                   <tbody>
                     {proyectos.filter((p) => p.consecutivo_contrato).length === 0 ? (
                       <tr>
-                        <td colSpan={6} style={{ textAlign: 'center', padding: '1.25rem' }}>
+                        <td colSpan={7} style={{ textAlign: 'center', padding: '1.25rem' }}>
                           Aún no hay contratos aprobados.
                         </td>
                       </tr>
@@ -1276,6 +1522,49 @@ export function App() {
                             <td>{formatoCOP(p.valor_total)}</td>
                             <td>
                               <span className="status-pill aprobado">{p.estado}</span>
+                            </td>
+                            <td>
+                              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                                <button
+                                  type="button"
+                                  className="btn btn-light btn-sm"
+                                  disabled={cargandoVistaContrato}
+                                  onClick={() =>
+                                    abrirVistaContrato(
+                                      {
+                                        consecutivoContrato: p.consecutivo_contrato!,
+                                        consecutivoCotizacion: p.consecutivo_cotizacion,
+                                        clienteNombre: p.cliente,
+                                        tipoServicio: p.tipo_servicio,
+                                        valorTotal: p.valor_total,
+                                      },
+                                      false
+                                    )
+                                  }
+                                >
+                                  <Printer size={14} /> Vista Previa
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm"
+                                  style={{ background: '#0d2b45', color: '#ffffff' }}
+                                  disabled={cargandoVistaContrato}
+                                  onClick={() =>
+                                    abrirVistaContrato(
+                                      {
+                                        consecutivoContrato: p.consecutivo_contrato!,
+                                        consecutivoCotizacion: p.consecutivo_cotizacion,
+                                        clienteNombre: p.cliente,
+                                        tipoServicio: p.tipo_servicio,
+                                        valorTotal: p.valor_total,
+                                      },
+                                      true
+                                    )
+                                  }
+                                >
+                                  <Download size={14} /> Exportar PDF
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))
@@ -1413,9 +1702,28 @@ export function App() {
                       <option value={3}>Fase 3 — Cierre / Radicación Final</option>
                     </select>
                   </div>
-                  <button type="submit" className="btn btn-secondary" disabled={cargando || !cobroContrato}>
-                    Emitir Cuenta de Cobro
-                  </button>
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <button type="submit" className="btn btn-secondary" disabled={cargando || !cobroContrato}>
+                      Emitir Cuenta de Cobro
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-light"
+                      disabled={cargandoVistaCobro || !cobroContrato}
+                      onClick={() =>
+                        abrirVistaCuentaCobro(
+                          {
+                            consecutivoCC: 'BORRADOR',
+                            consecutivoContrato: cobroContrato,
+                            faseNumero: cobroFase,
+                          },
+                          false
+                        )
+                      }
+                    >
+                      <Printer size={16} /> Vista Previa / PDF
+                    </button>
+                  </div>
                 </form>
               </div>
 
@@ -1507,16 +1815,45 @@ export function App() {
                               Descargar Word (.docx)
                             </a>
                           )}
-                          {r.pdf_base64 && (
-                            <a
-                              href={`data:application/pdf;base64,${r.pdf_base64}`}
-                              download={r.pdf_generado || `${r.consecutivo_cuenta_cobro}.pdf`}
-                              className="btn"
-                              style={{ textDecoration: 'none', background: '#0d2b45', color: '#ffffff' }}
-                            >
-                              Descargar PDF (.pdf)
-                            </a>
-                          )}
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
+                            disabled={cargandoVistaCobro}
+                            onClick={() =>
+                              abrirVistaCuentaCobro(
+                                {
+                                  consecutivoCC: r.consecutivo_cuenta_cobro!,
+                                  consecutivoContrato: cobroContrato || r.consecutivo_contrato || '',
+                                  faseNumero: Number(r.fase || cobroFase),
+                                  porcentaje: Number(r.porcentaje || 50),
+                                  valorCobrar: Number(r.valor_cop || 0),
+                                },
+                                false
+                              )
+                            }
+                          >
+                            <Printer size={16} /> Vista Previa
+                          </button>
+                          <button
+                            type="button"
+                            className="btn"
+                            style={{ background: '#0d2b45', color: '#ffffff' }}
+                            disabled={cargandoVistaCobro}
+                            onClick={() =>
+                              abrirVistaCuentaCobro(
+                                {
+                                  consecutivoCC: r.consecutivo_cuenta_cobro!,
+                                  consecutivoContrato: cobroContrato || r.consecutivo_contrato || '',
+                                  faseNumero: Number(r.fase || cobroFase),
+                                  porcentaje: Number(r.porcentaje || 50),
+                                  valorCobrar: Number(r.valor_cop || 0),
+                                },
+                                true
+                              )
+                            }
+                          >
+                            <Download size={16} /> Exportar / Descargar PDF
+                          </button>
                           {r.drive_docx_url && (
                             <a href={r.drive_docx_url} target="_blank" rel="noreferrer" className="btn" style={{ textDecoration: 'none', border: '1px solid #2d8a39', color: '#2d8a39', background: '#ffffff' }}>
                               Abrir Word en Drive
@@ -1750,6 +2087,28 @@ export function App() {
           <LiquidacionesView token={token} apiUrl={API_URL} proyectos={proyectos} onSesionExpirada={cerrarSesion} />
         )}
       </main>
+
+      {contratoImprimible && (
+        <ContratoVistaImprimible
+          data={contratoImprimible}
+          autoPrint={autoImprimirContrato}
+          onCerrar={() => {
+            setContratoImprimible(null);
+            setAutoImprimirContrato(false);
+          }}
+        />
+      )}
+
+      {cuentaCobroImprimible && (
+        <CuentaCobroVistaImprimible
+          data={cuentaCobroImprimible}
+          autoPrint={autoImprimirCuentaCobro}
+          onCerrar={() => {
+            setCuentaCobroImprimible(null);
+            setAutoImprimirCuentaCobro(false);
+          }}
+        />
+      )}
     </div>
   );
 }
